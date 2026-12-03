@@ -1,0 +1,1272 @@
+<!DOCTYPE html>
+<html lang="en" class="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TaskFlow — Minimalist Task Scheduler</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#eef2ff',
+                            100: '#e0e7ff',
+                            500: '#6366f1',
+                            600: '#4f46e5',
+                            700: '#4338ca',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 font-sans antialiased transition-colors duration-200 min-h-screen flex flex-col">
+
+    <!-- Top Navigation Bar -->
+    <header class="sticky top-0 z-30 bg-white/80 dark:bg-slate-900/80 backdrop-blur-md border-b border-slate-200 dark:border-slate-800">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="w-9 h-9 rounded-xl bg-brand-600 flex items-center justify-center text-white shadow-sm shadow-brand-500/30">
+                    <i data-lucide="calendar-check-2" class="w-5 h-5"></i>
+                </div>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <h1 class="text-lg font-bold tracking-tight leading-none">TaskFlow</h1>
+                        <span id="bridge-status-badge" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200/80 dark:border-slate-700">
+                            <span id="bridge-status-dot" class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
+                            <span id="bridge-status-text">Browser Preview</span>
+                        </span>
+                    </div>
+                    <p id="current-date-display" class="text-xs text-slate-500 dark:text-slate-400 mt-1"></p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2 sm:gap-3">
+                <button id="test-alarm-btn" title="Trigger a 5-second test pop-up alarm" class="inline-flex items-center gap-1.5 px-3 py-2.5 rounded-xl text-xs font-medium text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors">
+                    <i data-lucide="bell-ring" class="w-4 h-4 text-brand-600 dark:text-brand-400"></i>
+                    <span class="hidden sm:inline">Test Alarm</span>
+                </button>
+                <button id="theme-toggle" aria-label="Toggle Dark Mode" class="p-2.5 rounded-xl text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors">
+                    <i data-lucide="moon" class="w-5 h-5 dark:hidden"></i>
+                    <i data-lucide="sun" class="w-5 h-5 hidden dark:block"></i>
+                </button>
+                <button id="open-add-modal-btn" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-medium shadow-sm shadow-brand-600/20 transition-all active:scale-95">
+                    <i data-lucide="plus" class="w-4 h-4"></i>
+                    <span>New Task</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Dashboard Container -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+        
+        <!-- Summary Stats Grid -->
+        <section aria-label="Task Summary" class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8">
+            <div class="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm flex items-center justify-between">
+                <div>
+                    <p class="text-xs font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400">Total Tasks</p>
+                    <p id="stat-total" class="text-2xl font-bold mt-1">0</p>
+                </div>
+                <div class="w-11 h-11 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 flex items-center justify-center">
+                    <i data-lucide="layers" class="w-5 h-5"></i>
+                </div>
+            </div>
+
+            <div class="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm flex items-center justify-between">
+                <div>
+                    <p class="text-xs font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400">Pending</p>
+                    <p id="stat-pending" class="text-2xl font-bold text-amber-600 dark:text-amber-400 mt-1">0</p>
+                </div>
+                <div class="w-11 h-11 rounded-xl bg-amber-50 dark:bg-amber-950/50 text-amber-600 dark:text-amber-400 flex items-center justify-center">
+                    <i data-lucide="clock" class="w-5 h-5"></i>
+                </div>
+            </div>
+
+            <div class="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm flex items-center justify-between">
+                <div>
+                    <p class="text-xs font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400">Completed Today</p>
+                    <p id="stat-completed-today" class="text-2xl font-bold text-emerald-600 dark:text-emerald-400 mt-1">0</p>
+                </div>
+                <div class="w-11 h-11 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
+                    <i data-lucide="check-circle-2" class="w-5 h-5"></i>
+                </div>
+            </div>
+        </section>
+
+        <!-- Main Workspace: Split Layout (Task List Left, Timeline Right) -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+            
+            <!-- Left Column: Task Lists & Filters (7 cols on lg) -->
+            <div class="lg:col-span-7 space-y-5">
+                
+                <!-- Navigation Tabs & Sort/Filter Controls -->
+                <div class="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-4">
+                    <div class="flex flex-wrap items-center justify-between gap-3">
+                        <!-- Tabs -->
+                        <div class="inline-flex p-1 rounded-xl bg-slate-100 dark:bg-slate-800 w-full sm:w-auto" role="tablist">
+                            <button data-tab="today" class="tab-btn flex-1 sm:flex-initial px-4 py-2 rounded-lg text-sm font-medium transition-all bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm">
+                                Today
+                            </button>
+                            <button data-tab="upcoming" class="tab-btn flex-1 sm:flex-initial px-4 py-2 rounded-lg text-sm font-medium text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-all">
+                                Upcoming
+                            </button>
+                            <button data-tab="completed" class="tab-btn flex-1 sm:flex-initial px-4 py-2 rounded-lg text-sm font-medium text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-all">
+                                Completed
+                            </button>
+                        </div>
+
+                        <!-- Filter & Sort Controls -->
+                        <div class="flex items-center gap-2 w-full sm:w-auto">
+                            <select id="filter-priority" aria-label="Filter by Priority" class="flex-1 sm:flex-initial px-3 py-2 rounded-xl text-xs font-medium bg-slate-100 dark:bg-slate-800 border-none text-slate-700 dark:text-slate-300 focus:ring-2 focus:ring-brand-500 cursor-pointer">
+                                <option value="all">All Priorities</option>
+                                <option value="High">High Priority</option>
+                                <option value="Medium">Medium Priority</option>
+                                <option value="Low">Low Priority</option>
+                            </select>
+
+                            <select id="sort-by" aria-label="Sort Tasks" class="flex-1 sm:flex-initial px-3 py-2 rounded-xl text-xs font-medium bg-slate-100 dark:bg-slate-800 border-none text-slate-700 dark:text-slate-300 focus:ring-2 focus:ring-brand-500 cursor-pointer">
+                                <option value="time">Sort: Time / Date</option>
+                                <option value="priority">Sort: Priority</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Task List Container -->
+                <div id="task-list-container" class="space-y-3">
+                    <!-- Tasks dynamically injected here -->
+                </div>
+            </div>
+
+            <!-- Right Column: Interactive Day Timeline (5 cols on lg) -->
+            <div class="lg:col-span-5">
+                <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm overflow-hidden sticky top-24">
+                    <!-- Timeline Header with Date Selector -->
+                    <div class="p-5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2">
+                        <div>
+                            <h2 class="text-base font-semibold flex items-center gap-2">
+                                <i data-lucide="calendar-clock" class="w-4 h-4 text-brand-500"></i>
+                                <span>Daily Schedule</span>
+                            </h2>
+                            <p id="timeline-subtitle" class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Chronological overview</p>
+                        </div>
+                        <div class="flex items-center gap-1.5">
+                            <button id="timeline-prev-day" title="Previous Day" class="p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 transition-colors">
+                                <i data-lucide="chevron-left" class="w-4 h-4"></i>
+                            </button>
+                            <input type="date" id="timeline-date-picker" class="px-2.5 py-1.5 rounded-xl text-xs font-medium bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-none focus:ring-2 focus:ring-brand-500 cursor-pointer">
+                            <button id="timeline-next-day" title="Next Day" class="p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 transition-colors">
+                                <i data-lucide="chevron-right" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Timeline Content -->
+                    <div id="timeline-container" class="p-5 max-h-[540px] overflow-y-auto">
+                        <!-- Chronological items dynamically injected here -->
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <!-- Add / Edit Task Modal -->
+    <div id="task-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/50 backdrop-blur-sm transition-opacity">
+        <div class="bg-white dark:bg-slate-900 w-full max-w-md rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden transform transition-all">
+            <div class="px-6 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+                <h3 id="modal-title" class="text-lg font-semibold">Add New Task</h3>
+                <button id="close-modal-btn" class="p-1.5 rounded-xl text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <form id="task-form" class="p-6 space-y-4">
+                <input type="hidden" id="task-id">
+
+                <div>
+                    <label for="task-title" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Task Title *</label>
+                    <input type="text" id="task-title" required placeholder="e.g., Prepare Q4 product roadmap" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 transition-all">
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label for="task-date" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Due Date *</label>
+                        <input type="date" id="task-date" required class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 transition-all">
+                    </div>
+                    <div>
+                        <label for="task-time" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Due Time *</label>
+                        <input type="time" id="task-time" required class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 transition-all">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label for="task-priority" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Priority</label>
+                        <select id="task-priority" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 transition-all">
+                            <option value="Low">Low</option>
+                            <option value="Medium" selected>Medium</option>
+                            <option value="High">High</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="task-category" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Category / Tag</label>
+                        <input type="text" id="task-category" list="category-suggestions" placeholder="e.g., Work, Personal" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 transition-all">
+                        <datalist id="category-suggestions">
+                            <option value="Work">
+                            <option value="Personal">
+                            <option value="Urgent">
+                            <option value="Health">
+                            <option value="Finance">
+                        </datalist>
+                    </div>
+                </div>
+
+                <!-- Native Android Calendar Sync Toggle -->
+                <div class="flex items-center justify-between p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700/80">
+                    <div class="flex items-center gap-2.5">
+                        <div class="w-8 h-8 rounded-lg bg-brand-50 dark:bg-brand-950/60 text-brand-600 dark:text-brand-400 flex items-center justify-center shrink-0">
+                            <i data-lucide="calendar-plus" class="w-4 h-4"></i>
+                        </div>
+                        <div>
+                            <label for="task-sync-calendar" class="text-xs font-semibold text-slate-800 dark:text-slate-200 cursor-pointer block">Sync to Phone Calendar</label>
+                            <p class="text-[11px] text-slate-500 dark:text-slate-400">Auto-adds event to Android/Google Calendar</p>
+                        </div>
+                    </div>
+                    <input type="checkbox" id="task-sync-calendar" checked class="w-4 h-4 rounded text-brand-600 focus:ring-brand-500 border-slate-300 dark:border-slate-600 cursor-pointer">
+                </div>
+
+                <div class="pt-3 flex items-center justify-end gap-2">
+                    <button type="button" id="cancel-modal-btn" class="px-4 py-2.5 rounded-xl text-sm font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+                        Cancel
+                    </button>
+                    <button type="submit" class="px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-medium shadow-sm shadow-brand-600/20 transition-all active:scale-95">
+                        Save Task
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Custom Toast Notification (Replaces alert) -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <script>
+        /**
+         * TaskFlow Scheduler Application Logic
+         * Manages state, localStorage persistence, filtering/sorting, and DOM rendering.
+         */
+        (function () {
+            // --- Utility Date Helpers ---
+            const getTodayStr = () => {
+                const now = new Date();
+                const year = now.getFullYear();
+                const month = String(now.getMonth() + 1).padStart(2, '0');
+                const day = String(now.getDate()).padStart(2, '0');
+                return `${year}-${month}-${day}`;
+            };
+
+            const getOffsetDateStr = (daysOffset) => {
+                const date = new Date();
+                date.setDate(date.getDate() + daysOffset);
+                const year = date.getFullYear();
+                const month = String(date.getMonth() + 1).padStart(2, '0');
+                const day = String(date.getDate()).padStart(2, '0');
+                return `${year}-${month}-${day}`;
+            };
+
+            const formatDisplayDate = (dateStr) => {
+                if (!dateStr) return '';
+                const [y, m, d] = dateStr.split('-').map(Number);
+                const dateObj = new Date(y, m - 1, d);
+                const today = getTodayStr();
+                const tomorrow = getOffsetDateStr(1);
+
+                if (dateStr === today) return 'Today';
+                if (dateStr === tomorrow) return 'Tomorrow';
+
+                return dateObj.toLocaleDateString('en-US', {
+                    weekday: 'short',
+                    month: 'short',
+                    day: 'numeric'
+                });
+            };
+
+            const formatTime12Hour = (time24) => {
+                if (!time24) return '';
+                const [hoursStr, minutes] = time24.split(':');
+                let hours = parseInt(hoursStr, 10);
+                const ampm = hours >= 12 ? 'PM' : 'AM';
+                hours = hours % 12 || 12;
+                return `${hours}:${minutes} ${ampm}`;
+            };
+
+            // --- Application State ---
+            const STORAGE_KEY = 'taskflow_tasks_v1';
+            const THEME_KEY = 'taskflow_theme_v1';
+            const ANDROID_CHANNEL_ID = 'taskflow-reminders';
+
+            let state = {
+                tasks: [],
+                activeTab: 'today',        // 'today' | 'upcoming' | 'completed'
+                filterPriority: 'all',     // 'all' | 'High' | 'Medium' | 'Low'
+                sortBy: 'time',            // 'time' | 'priority'
+                selectedTimelineDate: getTodayStr()
+            };
+
+            // Track browser fallback timers by task ID
+            const browserFallbackTimers = new Map();
+
+            // --- Native Capacitor Bridge Helpers ---
+            const getCapacitorPlugins = () => {
+                const cap = window.Capacitor;
+                const plugins = cap?.Plugins || {};
+                const isNativeAndroid = Boolean(cap?.isNativePlatform?.() || plugins.LocalNotifications || plugins.CapacitorCalendar);
+                return {
+                    isNative: isNativeAndroid,
+                    LocalNotifications: plugins.LocalNotifications || null,
+                    CapacitorCalendar: plugins.CapacitorCalendar || null
+                };
+            };
+
+            /**
+             * Converts any string task ID into a positive 31-bit Java int (1 to 2,147,483,646)
+             * required by Android's NotificationManager.
+             */
+            const getAndroidNotificationId = (taskId) => {
+                let hash = 0;
+                const str = String(taskId);
+                for (let i = 0; i < str.length; i++) {
+                    hash = ((hash << 5) - hash) + str.charCodeAt(i);
+                    hash |= 0; // Convert to 32-bit signed integer
+                }
+                const positive31Bit = Math.abs(hash) % 2147483646;
+                return positive31Bit === 0 ? 1 : positive31Bit;
+            };
+
+            const parseTaskDateTime = (dateStr, timeStr) => {
+                const [y, m, d] = dateStr.split('-').map(Number);
+                const [hh, mm] = timeStr.split(':').map(Number);
+                return new Date(y, m - 1, d, hh, mm, 0, 0);
+            };
+
+            const updateBridgeStatusUI = () => {
+                const { isNative, LocalNotifications, CapacitorCalendar } = getCapacitorPlugins();
+                const dot = document.getElementById('bridge-status-dot');
+                const text = document.getElementById('bridge-status-text');
+                if (!dot || !text) return;
+
+                if (isNative && (LocalNotifications || CapacitorCalendar)) {
+                    dot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse';
+                    text.textContent = 'Native Android Bridge';
+                } else {
+                    dot.className = 'w-1.5 h-1.5 rounded-full bg-amber-500';
+                    text.textContent = 'Browser Preview';
+                }
+            };
+
+            /**
+             * Initializes Android high-importance notification channel so reminders
+             * appear as heads-up pop-up banners with sound and vibration.
+             */
+            const initNativeAndroidBridge = async () => {
+                updateBridgeStatusUI();
+                const { LocalNotifications } = getCapacitorPlugins();
+                if (!LocalNotifications) return;
+
+                try {
+                    if (typeof LocalNotifications.createChannel === 'function') {
+                        await LocalNotifications.createChannel({
+                            id: ANDROID_CHANNEL_ID,
+                            name: 'TaskFlow Pop-up Reminders',
+                            description: 'High-priority scheduled task alarms and pop-ups',
+                            importance: 5, // IMPORTANCE_HIGH for heads-up pop-up banner
+                            visibility: 1, // VISIBILITY_PUBLIC on lock screen
+                            sound: 'default',
+                            vibration: true,
+                            lights: true
+                        });
+                    }
+                } catch (err) {
+                    console.warn('Could not create Android notification channel:', err);
+                }
+            };
+
+            /**
+             * Schedules a native Android LocalNotification (with allowWhileIdle for Doze mode)
+             * or sets up a browser Notification / in-app banner fallback.
+             */
+            const scheduleTaskReminder = async (task) => {
+                await cancelTaskReminder(task);
+                if (task.completed) return;
+
+                const dueAt = parseTaskDateTime(task.date, task.time);
+                const now = new Date();
+                if (dueAt.getTime() <= now.getTime()) return;
+
+                const { LocalNotifications } = getCapacitorPlugins();
+                const notifId = getAndroidNotificationId(task.id);
+
+                if (LocalNotifications) {
+                    try {
+                        let perm = await LocalNotifications.checkPermissions();
+                        if (perm.display !== 'granted') {
+                            perm = await LocalNotifications.requestPermissions();
+                        }
+                        if (perm.display === 'granted') {
+                            await LocalNotifications.schedule({
+                                notifications: [
+                                    {
+                                        id: notifId,
+                                        title: `⏰ ${task.title}`,
+                                        body: `${task.priority} Priority${task.category ? ' • ' + task.category : ''} — Due at ${formatTime12Hour(task.time)}`,
+                                        channelId: ANDROID_CHANNEL_ID,
+                                        schedule: {
+                                            at: dueAt,
+                                            allowWhileIdle: true
+                                        },
+                                        smallIcon: 'ic_stat_icon_config_sample',
+                                        autoCancel: true
+                                    }
+                                ]
+                            });
+                            return;
+                        }
+                    } catch (err) {
+                        console.warn('Native LocalNotifications schedule failed, falling back to browser timer:', err);
+                    }
+                }
+
+                // Browser Fallback Timer (works while tab is open)
+                const delayMs = dueAt.getTime() - now.getTime();
+                // Cap setTimeout at 24 days (max 32-bit signed int ms)
+                if (delayMs > 0 && delayMs < 2073600000) {
+                    if ('Notification' in window && Notification.permission === 'default') {
+                        Notification.requestPermission().catch(() => {});
+                    }
+                    const timerId = setTimeout(() => {
+                        triggerBrowserAlert(task);
+                        browserFallbackTimers.delete(task.id);
+                    }, delayMs);
+                    browserFallbackTimers.set(task.id, timerId);
+                }
+            };
+
+            const cancelTaskReminder = async (task) => {
+                if (browserFallbackTimers.has(task.id)) {
+                    clearTimeout(browserFallbackTimers.get(task.id));
+                    browserFallbackTimers.delete(task.id);
+                }
+                const { LocalNotifications } = getCapacitorPlugins();
+                if (LocalNotifications) {
+                    try {
+                        const notifId = getAndroidNotificationId(task.id);
+                        await LocalNotifications.cancel({ notifications: [{ id: notifId }] });
+                    } catch (err) {
+                        console.warn('Native LocalNotifications cancel failed:', err);
+                    }
+                }
+            };
+
+            const triggerBrowserAlert = (task) => {
+                showToast(`⏰ Reminder: ${task.title} (${formatTime12Hour(task.time)})`, 'success');
+                if ('Notification' in window && Notification.permission === 'granted') {
+                    try {
+                        new Notification(`TaskFlow Reminder: ${task.title}`, {
+                            body: `${task.priority} Priority • Due at ${formatTime12Hour(task.time)}`
+                        });
+                    } catch (e) {
+                        // Ignore mobile Chrome constructor restriction if ServiceWorker is absent
+                    }
+                }
+            };
+
+            /**
+             * Triggers an immediate 5-second pop-up test alarm so the user can verify
+             * heads-up notifications right after installing the Android APK.
+             */
+            const triggerTestAlarm = async () => {
+                const { LocalNotifications } = getCapacitorPlugins();
+                const fireTime = new Date(Date.now() + 5000);
+
+                if (LocalNotifications) {
+                    try {
+                        let perm = await LocalNotifications.checkPermissions();
+                        if (perm.display !== 'granted') {
+                            perm = await LocalNotifications.requestPermissions();
+                        }
+                        if (perm.display === 'granted') {
+                            await LocalNotifications.schedule({
+                                notifications: [
+                                    {
+                                        id: 999999999,
+                                        title: '🔔 TaskFlow Test Alarm',
+                                        body: 'Heads-up pop-up reminders are working properly on your device!',
+                                        channelId: ANDROID_CHANNEL_ID,
+                                        schedule: {
+                                            at: fireTime,
+                                            allowWhileIdle: true
+                                        },
+                                        autoCancel: true
+                                    }
+                                ]
+                            });
+                            showToast('Native pop-up alarm scheduled in 5 seconds! Lock or minimize app to test.');
+                            return;
+                        }
+                    } catch (err) {
+                        console.warn('Test native notification error:', err);
+                    }
+                }
+
+                // Browser fallback test
+                if ('Notification' in window && Notification.permission === 'default') {
+                    await Notification.requestPermission().catch(() => {});
+                }
+                showToast('Browser test alarm scheduled in 5 seconds...');
+                setTimeout(() => {
+                    triggerBrowserAlert({
+                        title: 'TaskFlow Test Alarm',
+                        priority: 'High',
+                        time: `${String(new Date().getHours()).padStart(2, '0')}:${String(new Date().getMinutes()).padStart(2, '0')}`
+                    });
+                }, 5000);
+            };
+
+            /**
+             * Syncs a task to the native Android/Google Calendar via CapacitorCalendar
+             * and saves the returned native event ID on the task object.
+             */
+            const syncTaskToNativeCalendar = async (task) => {
+                const { CapacitorCalendar } = getCapacitorPlugins();
+                if (!CapacitorCalendar || !task.syncCalendar) return;
+
+                try {
+                    if (typeof CapacitorCalendar.requestFullCalendarAccess === 'function') {
+                        await CapacitorCalendar.requestFullCalendarAccess();
+                    } else if (typeof CapacitorCalendar.requestAllPermissions === 'function') {
+                        await CapacitorCalendar.requestAllPermissions();
+                    }
+
+                    const startDate = parseTaskDateTime(task.date, task.time);
+                    const endDate = new Date(startDate.getTime() + 30 * 60 * 1000); // 30-min default duration
+
+                    // Remove previous calendar event if editing
+                    if (task.calendarEventId) {
+                        await deleteTaskFromNativeCalendar(task);
+                    }
+
+                    const eventPayload = {
+                        title: `[TaskFlow] ${task.title}`,
+                        description: `Priority: ${task.priority}${task.category ? ' | Category: ' + task.category : ''}`,
+                        startDate: startDate.getTime(),
+                        endDate: endDate.getTime(),
+                        alerts: [-5, 0] // 5 mins before and at exact time
+                    };
+
+                    let result = null;
+                    if (typeof CapacitorCalendar.createEventWithPrompt === 'function' && typeof CapacitorCalendar.createEvent !== 'function') {
+                        result = await CapacitorCalendar.createEventWithPrompt(eventPayload);
+                    } else if (typeof CapacitorCalendar.createEvent === 'function') {
+                        result = await CapacitorCalendar.createEvent(eventPayload);
+                    }
+
+                    if (result && (result.id || result.eventId)) {
+                        task.calendarEventId = result.id || result.eventId;
+                        saveTasks();
+                    }
+                } catch (err) {
+                    console.warn('Native CapacitorCalendar sync failed:', err);
+                }
+            };
+
+            const deleteTaskFromNativeCalendar = async (task) => {
+                const { CapacitorCalendar } = getCapacitorPlugins();
+                if (!CapacitorCalendar || !task.calendarEventId) return;
+
+                try {
+                    if (typeof CapacitorCalendar.deleteEvent === 'function') {
+                        await CapacitorCalendar.deleteEvent({ id: task.calendarEventId });
+                    } else if (typeof CapacitorCalendar.deleteEventsById === 'function') {
+                        await CapacitorCalendar.deleteEventsById({ ids: [task.calendarEventId] });
+                    }
+                    task.calendarEventId = null;
+                } catch (err) {
+                    console.warn('Native CapacitorCalendar delete failed:', err);
+                }
+            };
+
+            /**
+             * Generates and downloads a standard .ics calendar invite for one-tap
+             * addition to Google Calendar / Apple Calendar in any browser or phone.
+             */
+            const exportTaskToICS = (id) => {
+                const task = state.tasks.find(t => t.id === id);
+                if (!task) return;
+
+                const start = parseTaskDateTime(task.date, task.time);
+                const end = new Date(start.getTime() + 30 * 60 * 1000);
+
+                const toICSDate = (d) => {
+                    return d.toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z';
+                };
+
+                const icsContent = [
+                    'BEGIN:VCALENDAR',
+                    'VERSION:2.0',
+                    'PRODID:-//TaskFlow Scheduler//EN',
+                    'CALSCALE:GREGORIAN',
+                    'BEGIN:VEVENT',
+                    `UID:${task.id}@taskflow.local`,
+                    `DTSTAMP:${toICSDate(new Date())}`,
+                    `DTSTART:${toICSDate(start)}`,
+                    `DTEND:${toICSDate(end)}`,
+                    `SUMMARY:${task.title.replace(/[,;\\]/g, ' ')}`,
+                    `DESCRIPTION:Priority: ${task.priority}${task.category ? ' | Category: ' + task.category : ''}`,
+                    'BEGIN:VALARM',
+                    'TRIGGER:-PT5M',
+                    'ACTION:DISPLAY',
+                    `DESCRIPTION:Reminder: ${task.title.replace(/[,;\\]/g, ' ')}`,
+                    'END:VALARM',
+                    'END:VEVENT',
+                    'END:VCALENDAR'
+                ].join('\r\n');
+
+                const blob = new Blob([icsContent], { type: 'text/calendar;charset=utf-8' });
+                const url = URL.createObjectURL(blob);
+                const link = document.createElement('a');
+                link.href = url;
+                link.download = `${task.title.toLowerCase().replace(/[^a-z0-9]+/g, '-') || 'task'}.ics`;
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                URL.revokeObjectURL(url);
+                showToast('Calendar invite (.ics) downloaded');
+            };
+
+            const restoreAllPendingReminders = async () => {
+                for (const task of state.tasks) {
+                    if (!task.completed) {
+                        await scheduleTaskReminder(task);
+                    }
+                }
+            };
+
+            // --- Sample Data Seeding ---
+            const getSampleTasks = () => {
+                const today = getTodayStr();
+                const tomorrow = getOffsetDateStr(1);
+                const nextWeek = getOffsetDateStr(3);
+
+                return [
+                    {
+                        id: 'sample-1',
+                        title: 'Morning standup & sprint sync',
+                        date: today,
+                        time: '09:30',
+                        priority: 'High',
+                        category: 'Work',
+                        completed: true,
+                        completedDate: today,
+                        syncCalendar: true,
+                        calendarEventId: null
+                    },
+                    {
+                        id: 'sample-2',
+                        title: 'Review design system components & accessibility',
+                        date: today,
+                        time: '13:00',
+                        priority: 'Medium',
+                        category: 'Work',
+                        completed: false,
+                        completedDate: null,
+                        syncCalendar: true,
+                        calendarEventId: null
+                    },
+                    {
+                        id: 'sample-3',
+                        title: 'Evening run & groceries pickup',
+                        date: today,
+                        time: '18:00',
+                        priority: 'Low',
+                        category: 'Personal',
+                        completed: false,
+                        completedDate: null,
+                        syncCalendar: true,
+                        calendarEventId: null
+                    },
+                    {
+                        id: 'sample-4',
+                        title: 'Submit quarterly tax & expense report',
+                        date: tomorrow,
+                        time: '11:00',
+                        priority: 'High',
+                        category: 'Urgent',
+                        completed: false,
+                        completedDate: null,
+                        syncCalendar: true,
+                        calendarEventId: null
+                    },
+                    {
+                        id: 'sample-5',
+                        title: 'Dentist routine checkup',
+                        date: nextWeek,
+                        time: '15:30',
+                        priority: 'Medium',
+                        category: 'Health',
+                        completed: false,
+                        completedDate: null,
+                        syncCalendar: true,
+                        calendarEventId: null
+                    }
+                ];
+            };
+
+            // --- Persistence ---
+            const loadTasks = () => {
+                try {
+                    const raw = localStorage.getItem(STORAGE_KEY);
+                    if (!raw) {
+                        state.tasks = getSampleTasks();
+                        saveTasks();
+                    } else {
+                        state.tasks = JSON.parse(raw);
+                    }
+                } catch (err) {
+                    console.error('Failed to load tasks from localStorage:', err);
+                    state.tasks = getSampleTasks();
+                }
+            };
+
+            const saveTasks = () => {
+                try {
+                    localStorage.setItem(STORAGE_KEY, JSON.stringify(state.tasks));
+                } catch (err) {
+                    console.error('Failed to save tasks to localStorage:', err);
+                    showToast('Warning: Could not save to local storage.', 'error');
+                }
+            };
+
+            // --- Theme Management ---
+            const initTheme = () => {
+                const savedTheme = localStorage.getItem(THEME_KEY);
+                const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+                if (savedTheme === 'dark' || (!savedTheme && prefersDark)) {
+                    document.documentElement.classList.add('dark');
+                } else {
+                    document.documentElement.classList.remove('dark');
+                }
+            };
+
+            const toggleTheme = () => {
+                const isDark = document.documentElement.classList.toggle('dark');
+                localStorage.setItem(THEME_KEY, isDark ? 'dark' : 'light');
+            };
+
+            // --- Toast Notification System ---
+            const showToast = (message, type = 'success') => {
+                const container = document.getElementById('toast-container');
+                const toast = document.createElement('div');
+                const bgClass = type === 'error'
+                    ? 'bg-rose-600 text-white'
+                    : 'bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900';
+
+                toast.className = `${bgClass} px-4 py-3 rounded-xl shadow-lg text-sm font-medium flex items-center gap-2.5 transform transition-all duration-300 translate-y-2 opacity-0 pointer-events-auto`;
+                toast.innerHTML = `
+                    <i data-lucide="${type === 'error' ? 'alert-circle' : 'check-circle'}" class="w-4 h-4 shrink-0"></i>
+                    <span>${escapeHtml(message)}</span>
+                `;
+                container.appendChild(toast);
+                lucide.createIcons({ root: toast });
+
+                requestAnimationFrame(() => {
+                    toast.classList.remove('translate-y-2', 'opacity-0');
+                });
+
+                setTimeout(() => {
+                    toast.classList.add('translate-y-2', 'opacity-0');
+                    setTimeout(() => toast.remove(), 300);
+                }, 2800);
+            };
+
+            const escapeHtml = (unsafe) => {
+                if (!unsafe) return '';
+                return unsafe
+                    .replace(/&/g, "&amp;")
+                    .replace(/</g, "&lt;")
+                    .replace(/>/g, "&gt;")
+                    .replace(/"/g, "&quot;")
+                    .replace(/'/g, "&#039;");
+            };
+
+            // --- Priority Badge Styling ---
+            const getPriorityBadge = (priority) => {
+                switch (priority) {
+                    case 'High':
+                        return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-medium bg-rose-50 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300 border border-rose-200/60 dark:border-rose-800/50">
+                            <span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>High
+                        </span>`;
+                    case 'Medium':
+                        return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-medium bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300 border border-amber-200/60 dark:border-amber-800/50">
+                            <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>Medium
+                        </span>`;
+                    default:
+                        return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-medium bg-sky-50 text-sky-700 dark:bg-sky-950/60 dark:text-sky-300 border border-sky-200/60 dark:border-sky-800/50">
+                            <span class="w-1.5 h-1.5 rounded-full bg-sky-500"></span>Low
+                        </span>`;
+                }
+            };
+
+            // --- Rendering Functions ---
+            const renderStats = () => {
+                const today = getTodayStr();
+                const total = state.tasks.length;
+                const pending = state.tasks.filter(t => !t.completed).length;
+                const completedToday = state.tasks.filter(t => t.completed && (t.completedDate === today || t.date === today)).length;
+
+                document.getElementById('stat-total').textContent = total;
+                document.getElementById('stat-pending').textContent = pending;
+                document.getElementById('stat-completed-today').textContent = completedToday;
+            };
+
+            const renderTaskList = () => {
+                const container = document.getElementById('task-list-container');
+                const today = getTodayStr();
+
+                // 1. Filter by Tab
+                let filtered = state.tasks.filter(task => {
+                    if (state.activeTab === 'today') {
+                        return !task.completed && task.date <= today;
+                    } else if (state.activeTab === 'upcoming') {
+                        return !task.completed && task.date > today;
+                    } else {
+                        return task.completed;
+                    }
+                });
+
+                // 2. Filter by Priority
+                if (state.filterPriority !== 'all') {
+                    filtered = filtered.filter(t => t.priority === state.filterPriority);
+                }
+
+                // 3. Sort
+                const priorityWeight = { High: 3, Medium: 2, Low: 1 };
+                filtered.sort((a, b) => {
+                    if (state.sortBy === 'priority') {
+                        const diff = priorityWeight[b.priority] - priorityWeight[a.priority];
+                        if (diff !== 0) return diff;
+                    }
+                    // Fallback / default chronological sort
+                    const dateTimeA = `${a.date}T${a.time}`;
+                    const dateTimeB = `${b.date}T${b.time}`;
+                    return dateTimeA.localeCompare(dateTimeB);
+                });
+
+                // Empty State
+                if (filtered.length === 0) {
+                    const emptyMessages = {
+                        today: { title: "You're all caught up for today!", sub: "Enjoy your free time or schedule a new task." },
+                        upcoming: { title: "No upcoming tasks scheduled", sub: "Plan ahead by adding tasks for future dates." },
+                        completed: { title: "No completed tasks yet", sub: "Check off tasks as you finish them to see them here." }
+                    };
+                    const msg = emptyMessages[state.activeTab];
+                    container.innerHTML = `
+                        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-dashed border-slate-300 dark:border-slate-800 p-10 text-center">
+                            <div class="w-12 h-12 rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-400 mx-auto flex items-center justify-center mb-3">
+                                <i data-lucide="inbox" class="w-6 h-6"></i>
+                            </div>
+                            <h3 class="text-sm font-semibold text-slate-800 dark:text-slate-200">${msg.title}</h3>
+                            <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">${msg.sub}</p>
+                        </div>
+                    `;
+                    lucide.createIcons({ root: container });
+                    return;
+                }
+
+                // Render Cards
+                container.innerHTML = filtered.map(task => {
+                    const isOverdue = !task.completed && task.date < today;
+                    const categoryTag = task.category
+                        ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-medium bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+                            <i data-lucide="tag" class="w-3 h-3"></i>${escapeHtml(task.category)}
+                           </span>`
+                        : '';
+                    const syncedBadge = task.calendarEventId
+                        ? `<span title="Synced with Phone Calendar" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-medium bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">
+                            <i data-lucide="calendar-check" class="w-3 h-3"></i>Synced
+                           </span>`
+                        : '';
+
+                    return `
+                        <div class="group bg-white dark:bg-slate-900 p-4 rounded-2xl border ${isOverdue ? 'border-rose-300 dark:border-rose-900/70' : 'border-slate-200/80 dark:border-slate-800'} shadow-sm hover:shadow-md transition-all duration-200 flex items-start gap-3.5">
+                            <!-- Custom Checkbox Button -->
+                            <button onclick="window.TaskApp.toggleComplete('${task.id}')" aria-label="Toggle task completion" class="mt-0.5 w-5 h-5 rounded-lg border-2 flex items-center justify-center shrink-0 transition-all ${
+                                task.completed
+                                    ? 'bg-emerald-500 border-emerald-500 text-white'
+                                    : 'border-slate-300 dark:border-slate-600 hover:border-brand-500 dark:hover:border-brand-400'
+                            }">
+                                ${task.completed ? '<i data-lucide="check" class="w-3.5 h-3.5 stroke-[3]"></i>' : ''}
+                            </button>
+
+                            <!-- Task Content -->
+                            <div class="flex-1 min-w-0">
+                                <div class="flex items-start justify-between gap-2">
+                                    <p class="text-sm font-semibold leading-snug break-words transition-all ${
+                                        task.completed ? 'line-through text-slate-400 dark:text-slate-500' : 'text-slate-900 dark:text-slate-100'
+                                    }">
+                                        ${escapeHtml(task.title)}
+                                    </p>
+                                </div>
+
+                                <div class="flex flex-wrap items-center gap-2 mt-2.5">
+                                    <span class="inline-flex items-center gap-1 text-xs font-medium ${isOverdue ? 'text-rose-600 dark:text-rose-400' : 'text-slate-500 dark:text-slate-400'}">
+                                        <i data-lucide="calendar" class="w-3.5 h-3.5"></i>
+                                        ${formatDisplayDate(task.date)}
+                                    </span>
+                                    <span class="inline-flex items-center gap-1 text-xs font-medium text-slate-500 dark:text-slate-400">
+                                        <i data-lucide="clock" class="w-3.5 h-3.5"></i>
+                                        ${formatTime12Hour(task.time)}
+                                    </span>
+                                    ${getPriorityBadge(task.priority)}
+                                    ${categoryTag}
+                                    ${syncedBadge}
+                                </div>
+                            </div>
+
+                            <!-- Action Buttons -->
+                            <div class="flex items-center gap-1 sm:opacity-0 sm:group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
+                                <button onclick="window.TaskApp.exportTaskToICS('${task.id}')" title="Add to Calendar (.ics)" class="p-2 rounded-xl text-slate-400 hover:text-emerald-600 dark:hover:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/50 transition-colors">
+                                    <i data-lucide="calendar-plus" class="w-4 h-4"></i>
+                                </button>
+                                <button onclick="window.TaskApp.openEditModal('${task.id}')" title="Edit Task" class="p-2 rounded-xl text-slate-400 hover:text-brand-600 dark:hover:text-brand-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+                                    <i data-lucide="pencil" class="w-4 h-4"></i>
+                                </button>
+                                <button onclick="window.TaskApp.deleteTask('${task.id}')" title="Delete Task" class="p-2 rounded-xl text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/50 transition-colors">
+                                    <i data-lucide="trash-2" class="w-4 h-4"></i>
+                                </button>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+
+                lucide.createIcons({ root: container });
+            };
+
+            const renderTimeline = () => {
+                const container = document.getElementById('timeline-container');
+                const datePicker = document.getElementById('timeline-date-picker');
+                const subtitle = document.getElementById('timeline-subtitle');
+
+                datePicker.value = state.selectedTimelineDate;
+                subtitle.textContent = `Schedule for ${formatDisplayDate(state.selectedTimelineDate)}`;
+
+                const dayTasks = state.tasks
+                    .filter(t => t.date === state.selectedTimelineDate)
+                    .sort((a, b) => a.time.localeCompare(b.time));
+
+                if (dayTasks.length === 0) {
+                    container.innerHTML = `
+                        <div class="py-10 text-center">
+                            <div class="w-11 h-11 rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-400 mx-auto flex items-center justify-center mb-3">
+                                <i data-lucide="calendar-off" class="w-5 h-5"></i>
+                            </div>
+                            <p class="text-sm font-medium text-slate-700 dark:text-slate-300">No tasks scheduled</p>
+                            <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Select another day or add a task for this date.</p>
+                        </div>
+                    `;
+                    lucide.createIcons({ root: container });
+                    return;
+                }
+
+                container.innerHTML = `
+                    <div class="relative pl-6 border-l-2 border-slate-200 dark:border-slate-800 space-y-6 my-1">
+                        ${dayTasks.map(task => {
+                            const dotColor = task.completed
+                                ? 'bg-emerald-500 ring-emerald-100 dark:ring-emerald-950'
+                                : task.priority === 'High'
+                                    ? 'bg-rose-500 ring-rose-100 dark:ring-rose-950'
+                                    : task.priority === 'Medium'
+                                        ? 'bg-amber-500 ring-amber-100 dark:ring-amber-950'
+                                        : 'bg-brand-500 ring-brand-100 dark:ring-brand-950';
+
+                            return `
+                                <div class="relative group">
+                                    <!-- Timeline Node Dot -->
+                                    <span class="absolute -left-[31px] top-1.5 w-3.5 h-3.5 rounded-full ${dotColor} ring-4 transition-transform group-hover:scale-110"></span>
+                                    
+                                    <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/60 dark:border-slate-700/60 hover:border-brand-300 dark:hover:border-brand-700 transition-all">
+                                        <div class="flex items-center justify-between gap-2 mb-1">
+                                            <span class="text-xs font-bold text-brand-600 dark:text-brand-400">
+                                                ${formatTime12Hour(task.time)}
+                                            </span>
+                                            ${task.category ? `<span class="text-[11px] font-medium px-2 py-0.5 rounded-md bg-white dark:bg-slate-800 text-slate-500 dark:text-slate-400 border border-slate-200/60 dark:border-slate-700">${escapeHtml(task.category)}</span>` : ''}
+                                        </div>
+                                        <p class="text-sm font-medium ${task.completed ? 'line-through text-slate-400 dark:text-slate-500' : 'text-slate-800 dark:text-slate-200'}">
+                                            ${escapeHtml(task.title)}
+                                        </p>
+                                    </div>
+                                </div>
+                            `;
+                        }).join('')}
+                    </div>
+                `;
+            };
+
+            const renderAll = () => {
+                renderStats();
+                renderTaskList();
+                renderTimeline();
+            };
+
+            // --- Task CRUD Operations ---
+            const toggleComplete = async (id) => {
+                const task = state.tasks.find(t => t.id === id);
+                if (!task) return;
+                task.completed = !task.completed;
+                task.completedDate = task.completed ? getTodayStr() : null;
+
+                if (task.completed) {
+                    await cancelTaskReminder(task);
+                } else {
+                    await scheduleTaskReminder(task);
+                }
+
+                saveTasks();
+                renderAll();
+                showToast(task.completed ? 'Task completed & alarm cleared' : 'Task marked pending & alarm restored');
+            };
+
+            const deleteTask = async (id) => {
+                const task = state.tasks.find(t => t.id === id);
+                if (task) {
+                    await cancelTaskReminder(task);
+                    await deleteTaskFromNativeCalendar(task);
+                }
+                state.tasks = state.tasks.filter(t => t.id !== id);
+                saveTasks();
+                renderAll();
+                showToast('Task deleted');
+            };
+
+            // --- Modal Controls ---
+            const modal = document.getElementById('task-modal');
+            const taskForm = document.getElementById('task-form');
+
+            const openAddModal = () => {
+                document.getElementById('modal-title').textContent = 'Add New Task';
+                document.getElementById('task-id').value = '';
+                taskForm.reset();
+                document.getElementById('task-date').value = state.selectedTimelineDate || getTodayStr();
+                document.getElementById('task-time').value = '10:00';
+                document.getElementById('task-priority').value = 'Medium';
+                document.getElementById('task-sync-calendar').checked = true;
+
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+                document.getElementById('task-title').focus();
+            };
+
+            const openEditModal = (id) => {
+                const task = state.tasks.find(t => t.id === id);
+                if (!task) return;
+
+                document.getElementById('modal-title').textContent = 'Edit Task';
+                document.getElementById('task-id').value = task.id;
+                document.getElementById('task-title').value = task.title;
+                document.getElementById('task-date').value = task.date;
+                document.getElementById('task-time').value = task.time;
+                document.getElementById('task-priority').value = task.priority;
+                document.getElementById('task-category').value = task.category || '';
+                document.getElementById('task-sync-calendar').checked = task.syncCalendar !== false;
+
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+                document.getElementById('task-title').focus();
+            };
+
+            const closeModal = () => {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            };
+
+            const handleFormSubmit = async (e) => {
+                e.preventDefault();
+                const id = document.getElementById('task-id').value;
+                const title = document.getElementById('task-title').value.trim();
+                const date = document.getElementById('task-date').value;
+                const time = document.getElementById('task-time').value;
+                const priority = document.getElementById('task-priority').value;
+                const category = document.getElementById('task-category').value.trim();
+                const syncCalendar = document.getElementById('task-sync-calendar').checked;
+
+                if (!title || !date || !time) return;
+
+                let targetTask = null;
+
+                if (id) {
+                    // Update existing
+                    const task = state.tasks.find(t => t.id === id);
+                    if (task) {
+                        task.title = title;
+                        task.date = date;
+                        task.time = time;
+                        task.priority = priority;
+                        task.category = category;
+                        task.syncCalendar = syncCalendar;
+                        targetTask = task;
+                    }
+                    showToast('Task updated');
+                } else {
+                    // Create new
+                    const newTask = {
+                        id: 'task-' + Date.now(),
+                        title,
+                        date,
+                        time,
+                        priority,
+                        category,
+                        completed: false,
+                        completedDate: null,
+                        syncCalendar,
+                        calendarEventId: null
+                    };
+                    state.tasks.push(newTask);
+                    state.selectedTimelineDate = date;
+                    targetTask = newTask;
+                    showToast('Task scheduled');
+                }
+
+                saveTasks();
+                closeModal();
+                renderAll();
+
+                if (targetTask) {
+                    await scheduleTaskReminder(targetTask);
+                    if (syncCalendar) {
+                        await syncTaskToNativeCalendar(targetTask);
+                        renderAll();
+                    } else if (targetTask.calendarEventId) {
+                        await deleteTaskFromNativeCalendar(targetTask);
+                        saveTasks();
+                        renderAll();
+                    }
+                }
+            };
+
+            // --- Event Listeners Setup ---
+            const bindEvents = () => {
+                // Theme toggle & Test Alarm
+                document.getElementById('theme-toggle').addEventListener('click', toggleTheme);
+                document.getElementById('test-alarm-btn').addEventListener('click', triggerTestAlarm);
+
+                // Modal triggers
+                document.getElementById('open-add-modal-btn').addEventListener('click', openAddModal);
+                document.getElementById('close-modal-btn').addEventListener('click', closeModal);
+                document.getElementById('cancel-modal-btn').addEventListener('click', closeModal);
+                modal.addEventListener('click', (e) => {
+                    if (e.target === modal) closeModal();
+                });
+                document.addEventListener('keydown', (e) => {
+                    if (e.key === 'Escape' && !modal.classList.contains('hidden')) closeModal();
+                });
+
+                // Form submission
+                taskForm.addEventListener('submit', handleFormSubmit);
+
+                // Tabs
+                document.querySelectorAll('.tab-btn').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        state.activeTab = btn.dataset.tab;
+                        document.querySelectorAll('.tab-btn').forEach(b => {
+                            b.classList.remove('bg-white', 'dark:bg-slate-900', 'text-slate-900', 'dark:text-white', 'shadow-sm');
+                            b.classList.add('text-slate-600', 'dark:text-slate-400');
+                        });
+                        btn.classList.add('bg-white', 'dark:bg-slate-900', 'text-slate-900', 'dark:text-white', 'shadow-sm');
+                        btn.classList.remove('text-slate-600', 'dark:text-slate-400');
+                        renderTaskList();
+                    });
+                });
+
+                // Priority Filter & Sort
+                document.getElementById('filter-priority').addEventListener('change', (e) => {
+                    state.filterPriority = e.target.value;
+                    renderTaskList();
+                });
+
+                document.getElementById('sort-by').addEventListener('change', (e) => {
+                    state.sortBy = e.target.value;
+                    renderTaskList();
+                });
+
+                // Timeline Date Navigation
+                document.getElementById('timeline-date-picker').addEventListener('change', (e) => {
+                    if (e.target.value) {
+                        state.selectedTimelineDate = e.target.value;
+                        renderTimeline();
+                    }
+                });
+
+                document.getElementById('timeline-prev-day').addEventListener('click', () => {
+                    const [y, m, d] = state.selectedTimelineDate.split('-').map(Number);
+                    const prev = new Date(y, m - 1, d - 1);
+                    state.selectedTimelineDate = `${prev.getFullYear()}-${String(prev.getMonth() + 1).padStart(2, '0')}-${String(prev.getDate()).padStart(2, '0')}`;
+                    renderTimeline();
+                });
+
+                document.getElementById('timeline-next-day').addEventListener('click', () => {
+                    const [y, m, d] = state.selectedTimelineDate.split('-').map(Number);
+                    const next = new Date(y, m - 1, d + 1);
+                    state.selectedTimelineDate = `${next.getFullYear()}-${String(next.getMonth() + 1).padStart(2, '0')}-${String(next.getDate()).padStart(2, '0')}`;
+                    renderTimeline();
+                });
+            };
+
+            // Expose public methods for inline onclick handlers
+            window.TaskApp = {
+                toggleComplete,
+                openEditModal,
+                deleteTask,
+                exportTaskToICS
+            };
+
+            // --- Initialization ---
+            document.addEventListener('DOMContentLoaded', async () => {
+                initTheme();
+                loadTasks();
+
+                // Set header date display
+                const todayFormatted = new Date().toLocaleDateString('en-US', {
+                    weekday: 'long',
+                    month: 'long',
+                    day: 'numeric',
+                    year: 'numeric'
+                });
+                document.getElementById('current-date-display').textContent = todayFormatted;
+
+                bindEvents();
+                renderAll();
+                lucide.createIcons();
+
+                await initNativeAndroidBridge();
+                await restoreAllPendingReminders();
+            });
+        })();
+    </script>
+</body>
+</html>
